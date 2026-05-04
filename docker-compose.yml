@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: spde-frontend
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./Frontend:/app
+      - /app/node_modules # Evita que los node_modules locales sobreescriban los del contenedor
+    environment:
+      - CHOKIDAR_USEPOLLING=true # Ayuda con el hot-reload en Windows/Docker
