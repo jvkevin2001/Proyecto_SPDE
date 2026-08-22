@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   QrCode,
   Users,
@@ -7,10 +7,14 @@ import {
   LogOut,
   Check,
   Save,
+  UserRound,
+  Loader2,
 } from "lucide-react";
 import { authStore } from "@/lib/auth-store";
+import { profesoresApi, type Profesor } from "@/lib/profesores-api";
+import { ProfesorQRCard } from "./ProfesorQRCard";
 
-type Tab = "reloj" | "aula";
+type Tab = "perfil" | "reloj" | "aula";
 type Status = "presente" | "ausente" | "tardia" | null;
 
 const MOCK_STUDENTS = [
@@ -28,9 +32,17 @@ const todayLabel = new Intl.DateTimeFormat("es-CR", {
 }).format(new Date());
 
 export function DocenteApp() {
-  const [tab, setTab] = useState<Tab>("reloj");
+  const [tab, setTab] = useState<Tab>("perfil");
   const [scanning, setScanning] = useState(false);
   const [attendance, setAttendance] = useState<Record<number, Status>>({});
+  const [profile, setProfile] = useState<Profesor | null>(null);
+  const [profileError, setProfileError] = useState("");
+
+  useEffect(() => {
+    profesoresApi.me().then(setProfile).catch((error) => {
+      setProfileError(error instanceof Error ? error.message : "No se pudo cargar el perfil");
+    });
+  }, []);
 
   const setStatus = (id: number, status: Status) => {
     setAttendance((prev) => ({ ...prev, [id]: prev[id] === status ? null : status }));
@@ -45,11 +57,11 @@ export function DocenteApp() {
             Escuela Iztarú
           </p>
           <h1 className="text-lg font-bold text-slate-900">
-            {tab === "reloj" ? "Mi Reloj" : "Mi Aula"}
+            {tab === "perfil" ? "Mi Perfil" : tab === "reloj" ? "Mi Reloj" : "Mi Aula"}
           </h1>
         </div>
         <button
-          onClick={() => authStore.logout()}
+          onClick={() => void authStore.logout()}
           aria-label="Cerrar sesión"
           className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-100 transition active:scale-95"
         >
@@ -59,7 +71,7 @@ export function DocenteApp() {
 
       {/* Content */}
       <main className="mx-auto max-w-md px-5 pb-40 pt-2">
-        {tab === "reloj" ? <RelojView onScan={() => setScanning(true)} /> : (
+        {tab === "perfil" ? <PerfilView profile={profile} error={profileError} /> : tab === "reloj" ? <RelojView onScan={() => setScanning(true)} /> : (
           <AulaView attendance={attendance} setStatus={setStatus} />
         )}
       </main>
@@ -77,6 +89,12 @@ export function DocenteApp() {
       {/* Bottom Navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-100 bg-white shadow-[0_-8px_24px_-8px_rgb(15_23_42/0.08)]">
         <div className="mx-auto flex max-w-md items-center justify-around px-6 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <NavItem
+            active={tab === "perfil"}
+            label="Mi Perfil"
+            icon={<UserRound className="h-6 w-6" />}
+            onClick={() => setTab("perfil")}
+          />
           <NavItem
             active={tab === "reloj"}
             label="Mi Reloj"
@@ -96,6 +114,16 @@ export function DocenteApp() {
       {scanning && <ScannerOverlay onClose={() => setScanning(false)} />}
     </div>
   );
+}
+
+function PerfilView({ profile, error }: { profile: Profesor | null; error: string }) {
+  if (error) {
+    return <div className="mt-4 rounded-2xl bg-rose-50 p-5 text-sm text-rose-700">{error}</div>;
+  }
+  if (!profile) {
+    return <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-blue-700" /></div>;
+  }
+  return <div className="mt-4"><ProfesorQRCard profesor={profile} /></div>;
 }
 
 function NavItem({

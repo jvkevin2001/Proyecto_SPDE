@@ -30,7 +30,7 @@ export function Navbar({ role }: { role: Role }) {
             {roleLabel[role]}
           </span>
           <button
-            onClick={() => authStore.logout()}
+            onClick={() => void authStore.logout()}
             className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             <LogOut className="h-4 w-4" />

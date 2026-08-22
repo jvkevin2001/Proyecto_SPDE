@@ -190,7 +190,7 @@ export function KioskoTI() {
               </span>
             </div>
             <button
-              onClick={() => authStore.logout()}
+              onClick={() => void authStore.logout()}
               className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10"
               aria-label="Cerrar sesión"
             >

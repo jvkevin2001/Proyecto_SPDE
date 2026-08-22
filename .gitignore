@@ -1,0 +1,9 @@
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.pnpm-store/
+Backend/data/
+Backend/**/__pycache__/
+Backend/.pytest_cache/
+Backend/tests/test.db
+*.pyc
+.env

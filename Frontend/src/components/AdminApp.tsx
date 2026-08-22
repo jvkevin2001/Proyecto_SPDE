@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { authStore } from "@/lib/auth-store";
+import { ProfesoresView } from "./ProfesoresView";
 
 type View = "inicio" | "secciones" | "docentes" | "estudiantes" | "matricula" | "reportes";
 
@@ -91,7 +92,7 @@ export function AdminApp() {
             </div>
           </div>
           <button
-            onClick={() => authStore.logout()}
+            onClick={() => void authStore.logout()}
             className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-slate-400 transition hover:bg-white/5 hover:text-white"
           >
             <LogOut className="h-4 w-4" />
@@ -126,7 +127,7 @@ export function AdminApp() {
         <div className="p-12">
           {view === "inicio" && <InicioView />}
           {view === "secciones" && <SeccionesView />}
-          {view === "docentes" && <DocentesView />}
+          {view === "docentes" && <ProfesoresView />}
           {view === "estudiantes" && <EstudiantesView />}
           {view === "matricula" && <MatriculaView />}
           {view === "reportes" && <ReportesView />}
@@ -651,7 +652,7 @@ const DOCENTES: Docente[] = [
 
 const PAGE_SIZE = 8;
 
-function DocentesView() {
+function LegacyDocentesView() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [openMenu, setOpenMenu] = useState<string | null>(null);

@@ -1,19 +1,44 @@
 import { useState, type FormEvent } from "react";
 import { User, Lock, ArrowRight, GraduationCap } from "lucide-react";
-import { authStore, type Role } from "@/lib/auth-store";
+import { authStore } from "@/lib/auth-store";
+import { formatCedula, type TipoCedula } from "@/lib/contact-format";
+
+const KIOSKO_CREDENTIALS = { cedula: "1-0000-0003", password: "Kiosko2026!" };
 
 export function Login() {
   const [cedula, setCedula] = useState("");
+  const [tipoCedula, setTipoCedula] = useState<TipoCedula>("nacional");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!cedula) return;
-    authStore.login("docente", cedula);
+    setError("");
+    setLoading(true);
+    try {
+      await authStore.login(cedula, password, tipoCedula);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo iniciar sesión");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const quickLogin = (role: Role) => {
-    authStore.login(role, cedula || "Usuario Demo");
+  const quickLogin = async () => {
+    const credentials = KIOSKO_CREDENTIALS;
+    setTipoCedula("nacional");
+    setCedula(credentials.cedula);
+    setPassword(credentials.password);
+    setError("");
+    setLoading(true);
+    try {
+      await authStore.login(credentials.cedula, credentials.password, "nacional");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo iniciar sesión");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -94,11 +119,30 @@ export function Login() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
+              <label htmlFor="tipo-cedula" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Tipo de identificación
+              </label>
+              <select
+                id="tipo-cedula"
+                value={tipoCedula}
+                onChange={(e) => {
+                  setTipoCedula(e.target.value as TipoCedula);
+                  setCedula("");
+                  setError("");
+                }}
+                className="w-full rounded-md border border-transparent bg-slate-50 px-3 py-3 text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="nacional">Cédula nacional</option>
+                <option value="dimex">DIMEX</option>
+                <option value="pasaporte">Pasaporte</option>
+              </select>
+            </div>
+            <div className="space-y-2">
               <label
                 htmlFor="cedula"
                 className="text-xs font-semibold uppercase tracking-wide text-slate-600"
               >
-                Cédula
+                {tipoCedula === "nacional" ? "Cédula" : tipoCedula === "dimex" ? "Número DIMEX" : "Pasaporte"}
               </label>
               <div className="relative">
                 <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -106,8 +150,11 @@ export function Login() {
                   id="cedula"
                   type="text"
                   value={cedula}
-                  onChange={(e) => setCedula(e.target.value)}
-                  placeholder="1-2345-6789"
+                  onChange={(e) => setCedula(formatCedula(e.target.value, tipoCedula))}
+                  placeholder={tipoCedula === "nacional" ? "1-2345-6789" : tipoCedula === "dimex" ? "11 o 12 dígitos" : "A1234567"}
+                  autoComplete="username"
+                  inputMode={tipoCedula === "pasaporte" ? "text" : "numeric"}
+                  required
                   className="w-full rounded-md border border-transparent bg-slate-50 py-3 pl-10 pr-3 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-transparent focus:bg-white focus:ring-2 focus:ring-blue-600"
                 />
               </div>
@@ -141,43 +188,39 @@ export function Login() {
               </div>
             </div>
 
+            {error && (
+              <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                {error}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-700 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
+              disabled={loading}
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-700 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Ingresar
+              {loading ? "Validando…" : "Ingresar"}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </form>
 
-          {/* Selector de roles */}
+          {/* Único acceso público permitido: kiosko de marcación */}
           <div className="mt-8">
             <div className="flex items-center gap-3">
               <div className="h-px flex-1 bg-slate-200" />
               <span className="text-xs uppercase tracking-wider text-slate-400">
-                o ingresar como
+                acceso institucional
               </span>
               <div className="h-px flex-1 bg-slate-200" />
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4">
               <button
-                onClick={() => quickLogin("docente")}
-                className="rounded-md px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-blue-700"
+                disabled={loading}
+                onClick={() => void quickLogin()}
+                className="w-full rounded-md border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-blue-700 disabled:opacity-60"
               >
-                Docente
-              </button>
-              <button
-                onClick={() => quickLogin("directora")}
-                className="rounded-md px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-blue-700"
-              >
-                Dirección
-              </button>
-              <button
-                onClick={() => quickLogin("ti")}
-                className="rounded-md px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-blue-700"
-              >
-                Kiosko TI
+                Abrir Kiosko TI
               </button>
             </div>
           </div>
